@@ -44,7 +44,7 @@ Recommended SearXNG engines:
 - `semantic scholar`
 - `github`
 
-Optional advanced fields support OpenAlex, Semantic Scholar, research engines, GitHub engines, and an API-key gate.
+Optional advanced fields control OpenAlex, Semantic Scholar, the renderer memory limit and API access.
 
 ## First boot
 
@@ -55,7 +55,26 @@ Optional advanced fields support OpenAlex, Semantic Scholar, research engines, G
 5. Wait for `/health`.
 6. Point Hermes at `http://<lan>:3000`.
 
-The container writes runtime configuration under `/config` and runtime data under `/data`.
+The container regenerates `/config/aio/crw-runtime.toml` on startup. Set options in the template. Each instance should have its own writable directories.
+
+| Container path | Default host directory |
+|---|---|
+| `/config` | `/mnt/user/appdata/fastcrw-aio/config` |
+| `/data` | `/mnt/user/appdata/fastcrw-aio/data` |
+
+### Existing installations
+
+Some older v2 templates listed volumes only in the legacy XML section. An image update can reuse your saved settings without adding the new path fields. Before recreating the container, inspect its actual mounts in the Unraid terminal. Substitute your instance name if you renamed it.
+
+```bash
+docker inspect --format '{{range .Mounts}}{{println .Destination .Type .Source}}{{end}}' fastcrw-aio
+```
+
+- If both destinations use the intended bind mounts, keep your paths. No change is needed.
+- If a destination uses a Docker volume or is absent, preserve the original container and volume. Stop the container before copying. Copy the contents of each affected directory to a **new empty** host directory with permissions preserved. For example, use `docker cp -a fastcrw-aio:/data/. /mnt/user/appdata/fastcrw-aio/data/` for an empty data directory. Repeat for `/config` if needed.
+- Verify the copy and keep a separate backup. In the saved template, add only the missing Path mappings, using the verified directories and read/write access. Apply and verify the mounts again, then check `/health` and your files. Never prune the old volumes during migration.
+
+A new empty host mount can hide existing files. If you cannot locate the original contents, stop before applying changes and ask for help. Remove local paths and credentials from support reports.
 
 ## Image
 

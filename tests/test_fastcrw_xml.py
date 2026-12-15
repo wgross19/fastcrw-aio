@@ -98,3 +98,17 @@ def test_xml_optional_heavy_chrome_renderer_noted() -> None:
     desc = cfg["Renderer Mode"]["Description"].lower()
     assert "chrome" in desc  # nosec B101
     assert cfg["Renderer Mode"]["Default"] != "chrome"  # nosec B101
+
+
+def test_unraid_v2_paths_are_explicit_writable_and_distinct() -> None:
+    root = ET.parse(XML).getroot()
+    assert root.get("version") == "2"  # nosec B101
+    for target in ("/config", "/data"):
+        # Docker Manager skips Data/Volume when the XML version is 2.
+        fields = root.findall(f"./Config[@Type='Path'][@Target='{target}']")
+        assert len(fields) == 1  # nosec B101
+        field = fields[0]
+        assert field.get("Mode") == "rw"  # nosec B101
+        assert field.get("Required") == "false"  # nosec B101
+        assert field.text == field.get("Default")  # nosec B101
+        assert field.text == f"/mnt/user/appdata/fastcrw-aio{target}"  # nosec B101

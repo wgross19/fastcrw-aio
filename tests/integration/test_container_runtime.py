@@ -43,3 +43,38 @@ def test_runtime_config_written_and_points_at_bundled_lightpanda(
         config = container.read_text("/config/aio/crw-runtime.toml")
         assert 'ws_url = "ws://127.0.0.1:9222/"' in config  # nosec B101
         assert "ws://lightpanda:9222/" not in config  # nosec B101
+
+
+def test_recreate_keeps_both_appdata_paths(runtime: DockerRuntime) -> None:
+    from tests.helpers import run_command
+
+    with runtime.container() as container:
+        container.wait_for_http()
+        container.exec("echo keep-config > /config/test-marker")
+        container.exec("echo keep-data > /data/test-marker")
+        # Drop the writable layer but retain the two disposable test volumes.
+        run_command(["docker", "stop", container.name])
+        run_command(["docker", "rm", container.name])
+        run_command(
+            [
+                "docker",
+                "run",
+                "-d",
+                "--platform",
+                "linux/amd64",
+                "--name",
+                container.name,
+                "-p",
+                f"127.0.0.1:{container.http_port}:3000",
+                "-v",
+                f"{container.config_volume}:/config",
+                "-v",
+                f"{container.data_volume}:/data",
+                runtime.image_tag,
+            ]
+        )
+        container.wait_for_http()
+        assert container.read_text("/config/test-marker").strip() == "keep-config"  # nosec B101
+        assert container.read_text("/data/test-marker").strip() == "keep-data"  # nosec B101
+        container.exec("echo after-recreation > /data/after")
+        assert container.read_text("/data/after").strip() == "after-recreation"  # nosec B101
