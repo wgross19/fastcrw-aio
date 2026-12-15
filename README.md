@@ -44,7 +44,7 @@ Recommended SearXNG engines:
 - `semantic scholar`
 - `github`
 
-Optional advanced fields support OpenAlex, Semantic Scholar, research engines, GitHub engines, and an API-key gate.
+Optional advanced fields control OpenAlex, Semantic Scholar, the renderer memory limit and API access.
 
 ## First boot
 
@@ -55,7 +55,26 @@ Optional advanced fields support OpenAlex, Semantic Scholar, research engines, G
 5. Wait for `/health`.
 6. Point Hermes at `http://<lan>:3000`.
 
-The container writes runtime configuration under `/config` and runtime data under `/data`.
+The container regenerates `/config/aio/crw-runtime.toml` on startup. Set options in the template. Each instance should have its own writable directories.
+
+| Container path | Default host directory                 |
+| -------------- | -------------------------------------- |
+| `/config`      | `/mnt/user/appdata/fastcrw-aio/config` |
+| `/data`        | `/mnt/user/appdata/fastcrw-aio/data`   |
+
+### Existing installations
+
+Some older v2 templates listed volumes only in the legacy XML section. An image update can reuse your saved settings without adding the new path fields. Before recreating the container, inspect its actual mounts in the Unraid terminal. Substitute your instance name if you renamed it.
+
+```bash
+docker inspect --format '{{range .Mounts}}{{println .Destination .Type .Source}}{{end}}' fastcrw-aio
+```
+
+- If both destinations use the intended bind mounts, keep your paths. No change is needed.
+- If a destination uses a Docker volume or is absent, preserve the original container and volume. Stop the container before copying. Copy the contents of each affected directory to a **new empty** host directory with permissions preserved. For example, use `docker cp -a fastcrw-aio:/data/. /mnt/user/appdata/fastcrw-aio/data/` for an empty data directory. Repeat for `/config` if needed.
+- Verify the copy and keep a separate backup. In the saved template, add only the missing Path mappings, using the verified directories and read/write access. Apply and verify the mounts again, then check `/health` and your files. Never prune the old volumes during migration.
+
+A new empty host mount can hide existing files. If you cannot locate the original contents, stop before applying changes and ask for help. Remove local paths and credentials from support reports.
 
 ## Image
 
@@ -89,13 +108,9 @@ Keep the existing Compose stack until a separate migration decision is approved.
 
 ## Upgrades
 
-Upgrades are review-gated and automated, not silent:
+Check the [published versions and notes](https://github.com/wgross19/fastcrw-aio/releases) before updating. Confirm that the image tag in Unraid tracks the intended release and preserve your API keys, SearXNG settings and port. Follow the storage instructions above before recreating an older container. Verify `/health` and a known scrape after the update.
 
-1. The aio-fleet control plane watches `us/crw` for new stable tags.
-2. On a new tag it opens a PR that updates `CRW_VERSION` and the `CRW_TARBALL_SHA256` pin together. The archive sha256 is recomputed at PR time and verified by the PR's own build (`sha256sum -c` fails closed on mismatch). The PR body inlines the upstream release notes.
-3. You review and merge that one PR. Merging publishes the new image and syncs the catalog. No manual Dockerfile edits.
-
-The sha pin verifies integrity in transit, not upstream authenticity: the hash is computed from the same archive the build consumes. Authenticity comes from reviewing the upstream release notes in the PR before merging.
+The Factory checks the pinned upstream archive against its SHA-256 during the build. This detects changed bytes. A merged source change alone does not prove a new image has been published or distributed through Community Applications.
 
 ## License
 
@@ -104,3 +119,18 @@ The fastcrw-aio wrapper is MIT.
 The upstream fastCRW engine and MCP server are AGPL-3.0. The repository keeps the upstream source reference and pinned version.
 
 See `LICENSE` and the upstream `us/crw` license for the applicable terms.
+
+## Local diagnostics
+
+Run these commands in an Unraid terminal. Substitute your container name if you changed it.
+
+```bash
+docker exec fastcrw-aio aio version
+docker exec fastcrw-aio aio config validate
+docker exec fastcrw-aio aio doctor
+docker exec fastcrw-aio aio diagnostics export > fastcrw-aio-diagnostics.json
+```
+
+The configuration check inspects settings and mount presence. Doctor also checks local listeners. A notice is advisory. An error returns a nonzero status. Use `aio doctor --json` for scripts. A listening port does not prove an end-to-end application request, and Docker volumes can be anonymous. Verify host mappings before recreating a container.
+
+The export includes only fixed check names, outcomes and advice. It omits log contents, credentials, host paths and user files. Review the local JSON before sharing it. The command uploads nothing.

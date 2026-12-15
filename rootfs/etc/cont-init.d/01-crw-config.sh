@@ -56,11 +56,16 @@ RUNTIME_CONFIG="${AIO_CRW_RUNTIME_CONFIG:-/config/aio/crw-runtime.toml}"
 mkdir -p "$(dirname "${RUNTIME_CONFIG}")"
 
 if [[ -f ${CONFIG_SRC} ]]; then
-	cp "${CONFIG_SRC}" "${RUNTIME_CONFIG}"
-	# Point the bundled LightPanda endpoint at the in-container instance.
-	# config.docker.toml targets the docker-compose hostname `lightpanda`;
-	# in this single-container AIO LightPanda runs on 127.0.0.1:9222.
-	sed -i 's#ws://lightpanda:9222/#ws://127.0.0.1:9222/#g' "${RUNTIME_CONFIG}"
+	# Avoid incompatible GNU/BSD sed -i syntax. Replace only after success.
+	if [[ -e ${RUNTIME_CONFIG} && ${CONFIG_SRC} -ef ${RUNTIME_CONFIG} ]]; then
+		echo "[crw-config] Config source and runtime file must differ." >&2
+		exit 1
+	fi
+	tmp_config="$(mktemp "${RUNTIME_CONFIG}.XXXXXX")"
+	trap 'rm -f -- "${tmp_config}"' EXIT
+	sed 's#ws://lightpanda:9222/#ws://127.0.0.1:9222/#g' "${CONFIG_SRC}" >"${tmp_config}"
+	mv -f -- "${tmp_config}" "${RUNTIME_CONFIG}"
+	trap - EXIT
 else
 	# No bundled docker config; write a minimal runtime config.
 	cat >"${RUNTIME_CONFIG}" <<'EOF'

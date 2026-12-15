@@ -93,3 +93,12 @@ def test_cont_init_rejects_non_http_searxng_url() -> None:
         )
         assert result.returncode != 0  # nosec B101
         assert "must be an http(s) URL" in result.stderr  # nosec B101
+
+
+def test_cont_init_rejects_overwriting_source(tmp_path: Path) -> None:
+    src = tmp_path / "source.toml"
+    original = 'ws_url = "ws://lightpanda:9222/"\n'
+    src.write_text(original)
+    result = _run_cont_init(config_src=src, runtime_config=src)
+    assert result.returncode != 0  # nosec B101
+    assert src.read_text() == original  # nosec B101
