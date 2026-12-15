@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 
 import pytest
@@ -23,6 +24,9 @@ def runtime() -> DockerRuntime:
 def test_crw_server_serves_health_and_lightpanda_cdp(runtime: DockerRuntime) -> None:
     with runtime.container() as container:
         container.wait_for_http(path="/health")
+
+        report = json.loads(container.exec("aio doctor --json").stdout)
+        assert "fastcrw-aio" in json.dumps(report)  # nosec B101
 
         # crw-server API responds on /health.
         health = container.exec("curl -fsS http://127.0.0.1:3000/health").stdout
