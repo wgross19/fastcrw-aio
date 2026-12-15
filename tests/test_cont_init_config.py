@@ -100,5 +100,5 @@ def test_cont_init_rejects_overwriting_source(tmp_path: Path) -> None:
     original = 'ws_url = "ws://lightpanda:9222/"\n'
     src.write_text(original)
     result = _run_cont_init(config_src=src, runtime_config=src)
-    assert result.returncode != 0
-    assert src.read_text() == original
+    assert result.returncode != 0  # nosec B101
+    assert src.read_text() == original  # nosec B101

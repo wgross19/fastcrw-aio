@@ -57,10 +57,10 @@ Optional advanced fields control OpenAlex, Semantic Scholar, the renderer memory
 
 The container regenerates `/config/aio/crw-runtime.toml` on startup. Set options in the template. Each instance should have its own writable directories.
 
-| Container path | Default host directory |
-|---|---|
-| `/config` | `/mnt/user/appdata/fastcrw-aio/config` |
-| `/data` | `/mnt/user/appdata/fastcrw-aio/data` |
+| Container path | Default host directory                 |
+| -------------- | -------------------------------------- |
+| `/config`      | `/mnt/user/appdata/fastcrw-aio/config` |
+| `/data`        | `/mnt/user/appdata/fastcrw-aio/data`   |
 
 ### Existing installations
 
@@ -108,13 +108,9 @@ Keep the existing Compose stack until a separate migration decision is approved.
 
 ## Upgrades
 
-Upgrades are review-gated and automated, not silent:
+Check the [published versions and notes](https://github.com/wgross19/fastcrw-aio/releases) before updating. Confirm that the image tag in Unraid tracks the intended release and preserve your API keys, SearXNG settings and port. Follow the storage instructions above before recreating an older container. Verify `/health` and a known scrape after the update.
 
-1. The aio-fleet control plane watches `us/crw` for new stable tags.
-2. On a new tag it opens a PR that updates `CRW_VERSION` and the `CRW_TARBALL_SHA256` pin together. The archive sha256 is recomputed at PR time and verified by the PR's own build (`sha256sum -c` fails closed on mismatch). The PR body inlines the upstream release notes.
-3. You review and merge that one PR. Merging publishes the new image and syncs the catalog. No manual Dockerfile edits.
-
-The sha pin verifies integrity in transit, not upstream authenticity: the hash is computed from the same archive the build consumes. Authenticity comes from reviewing the upstream release notes in the PR before merging.
+The Factory checks the pinned upstream archive against its SHA-256 during the build. This detects changed bytes. A merged source change alone does not prove a new image has been published or distributed through Community Applications.
 
 ## License
 

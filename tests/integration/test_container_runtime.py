@@ -78,7 +78,13 @@ def test_recreate_keeps_both_appdata_paths(runtime: DockerRuntime) -> None:
             ]
         )
         container.wait_for_http()
-        assert container.read_text("/config/test-marker").strip() == "keep-config"  # nosec B101
-        assert container.read_text("/data/test-marker").strip() == "keep-data"  # nosec B101
+        assert (
+            container.read_text("/config/test-marker").strip() == "keep-config"
+        )  # nosec B101
+        assert (
+            container.read_text("/data/test-marker").strip() == "keep-data"
+        )  # nosec B101
         container.exec("echo after-recreation > /data/after")
-        assert container.read_text("/data/after").strip() == "after-recreation"  # nosec B101
+        assert (
+            container.read_text("/data/after").strip() == "after-recreation"
+        )  # nosec B101
