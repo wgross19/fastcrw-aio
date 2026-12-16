@@ -1,23 +1,17 @@
-# Releases
+# FastCRW AIO releases
 
-`unraid-aio-template` uses normal semver releases such as `v0.1.0`.
+For an installed container, follow [Updating FastCRW](upgrading.md) before pulling an image or changing a saved template.
 
-This repository is not tied to a single wrapped upstream application, so it should not use the app-style `upstream-version-aio.N` format that the derived AIO repos use.
+## What identifies a release
 
-## What a template release means
+[The package manifest](../.aio-fleet.yml) selects `changelog-version`. A formal [GitHub release](https://github.com/wgross19/fastcrw-aio/releases) uses the package version in the [changelog](../CHANGELOG.md), for example `v0.39.1-aio.1`. The upstream version alone cannot distinguish wrapper revisions.
 
-A template release is a versioned milestone for the scaffolding itself, including:
+The Unraid [catalog](https://github.com/wgross19/awesome-unraid/blob/main/fastcrw-aio.xml) resolves `dub19/fastcrw-aio:latest`. Fleet also targets `ghcr.io/wgross19/fastcrw-aio`. Record the actual registry digest, platform (Linux AMD64) and corresponding commit. A moving tag can differ from the most recent GitHub release. Neither a tag name nor a commit on `main` proves which bytes a user is running.
 
-- CI and workflow changes
-- release automation updates
-- documentation and support-thread templates
-- XML and catalog sync defaults
-- generic Docker and rootfs scaffolding improvements
+## How to release
 
-## Release flow
+1. Read [Fleet's release model](https://github.com/wgross19/aio-fleet/blob/main/docs/release-model.md) and check the [application route](https://github.com/wgross19/aio-fleet/blob/main/production.json) before selecting a workflow. A hold stops publication. A sealed channel requires the [protected process](https://github.com/wgross19/aio-fleet/blob/main/docs/production.md). Never fall back to another writer to avoid a gate.
+2. Review the [upstream change](upstream-tracking.md), generated release PR, changelog and date-first XML `<Changes>`. Run the [release checklist](release-checklist.md). Check the exact candidate and the prior installations separately from a clean install.
+3. Complete the applicable protected approvals and verify both registries against the approved digests. Confirm the release record identifies the intended code. Only then promote the corresponding XML and icon to [awesome-unraid](https://github.com/wgross19/awesome-unraid). Verify the Community Applications listing independently.
 
-1. From `aio-fleet`, run `python -m aio_fleet release status --repo unraid-aio-template` to inspect the next semver release.
-2. Run `python -m aio_fleet release prepare --repo unraid-aio-template` on a release branch, then open a `chore(release): <version>` PR.
-3. Review and merge that PR into `main`.
-4. Run the central `aio-fleet` control check for the release target commit and require `aio-fleet / required` to pass.
-5. Run `python -m aio_fleet release publish --repo unraid-aio-template` from `aio-fleet` to create the GitHub Release.
+An app PR, a green build and an XML with `version="2"` are separate from publication. Do not direct users to an unreleased field or use a source checkout as a recovery image.
