@@ -30,9 +30,8 @@ def test_xml_exposes_api_port_default() -> None:
 
 
 def test_xml_does_not_expose_internal_api_port_env_var() -> None:
-    # CRW_SERVER__PORT is pinned to 3000 in the Dockerfile. Exposing it as a
-    # template field lets it drift from the published port (and the
-    # hardcoded healthcheck), so it must not be operator-facing.
+    # The current XML maps to 3000. Only historic saved settings can
+    # override the internal listener for an existing custom mapping.
     cfg = _config_map()
     assert all(c["Target"] != "CRW_SERVER__PORT" for c in cfg.values())  # nosec B101
 

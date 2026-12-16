@@ -14,4 +14,10 @@ export LOGNAME="appuser"
 # crw-server falls back to config.local.toml in the working directory.
 export CRW_CONFIG="${CRW_CONFIG:-/config/aio/crw-runtime.toml}"
 
+# with-contenv restores the original Docker environment for each service
+# start. Unsetting these in cont-init alone would leave strings in place of
+# the upstream arrays. cont-init has already refused custom engine values.
+unset CRW_SEARCH__GITHUB_ENGINES CRW_SEARCH__RESEARCH_ENGINES
+export CRW_SERVER__PORT="${CRW_SERVER__PORT:-3000}"
+
 exec /command/s6-setuidgid appuser /usr/local/bin/crw-server

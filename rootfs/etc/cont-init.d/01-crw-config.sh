@@ -20,12 +20,20 @@ set -euo pipefail
 # =============================================================================
 
 # --- Validate environment ---------------------------------------------------
-# CRW_SERVER__PORT must be a valid TCP port when set.
-if [[ -n ${CRW_SERVER__PORT-} ]]; then
-	if ! [[ ${CRW_SERVER__PORT} =~ ^[0-9]+$ ]] || ((CRW_SERVER__PORT < 1 || CRW_SERVER__PORT > 65535)); then
-		echo "[crw-config] ERROR: CRW_SERVER__PORT='${CRW_SERVER__PORT}' is not a valid port (1-65535)." >&2
-		exit 1
-	fi
+# Older templates passed array settings as strings. Only their exact defaults
+# (or blank fields) can safely fall back to the bundled lists. Validate before
+# touching retained configuration. The service drops them after with-contenv.
+if [[ -n ${CRW_SEARCH__GITHUB_ENGINES-} && ${CRW_SEARCH__GITHUB_ENGINES} != github ]] ||
+	[[ -n ${CRW_SEARCH__RESEARCH_ENGINES-} && ${CRW_SEARCH__RESEARCH_ENGINES} != 'arxiv,crossref,google scholar,semantic scholar' ]]; then
+	echo "[crw-config] ERROR: Unsupported saved search engine setting. Back up your settings, then remove CRW_SEARCH__GITHUB_ENGINES and CRW_SEARCH__RESEARCH_ENGINES to use defaults." >&2
+	exit 1
+fi
+
+# Keep this check in sync with Docker HEALTHCHECK. LightPanda owns 9222.
+port="${CRW_SERVER__PORT:-3000}"
+if ! [[ ${port} =~ ^[1-9][0-9]{0,4}$ ]] || ((port > 65535 || port == 9222)); then
+	echo "[crw-config] ERROR: CRW_SERVER__PORT is not a valid port. Use 1-65535 without leading zeros, excluding 9222, or remove the field for port 3000." >&2
+	exit 1
 fi
 
 # CRW_RENDERER__MODE must be a known renderer mode when set.
