@@ -1,23 +1,13 @@
-# Upstream Tracking
+# Tracking FastCRW
 
-Upstream tracking is owned by `aio-fleet`, not by app-local scripts. Derived repos declare upstream metadata in `.aio-fleet.yml`; the central `aio-fleet/fleet.yml` remains the source for generated manifests and control-plane policy.
+[The package manifest](../.aio-fleet.yml) declares a stable GitHub tag monitor for [us/crw](https://github.com/us/crw/tags). Fleet opens a pull request to change `CRW_VERSION` and `CRW_TARBALL_SHA256` in the [Dockerfile](../Dockerfile). The monitor checks the archive checksum. Verify a source change against the whole archive before a build. Rehearse the saved listener, historical engine fields and writable directories independently of a version bump.
 
-## Required Inputs
+Change the monitor in [Fleet](https://github.com/wgross19/aio-fleet/blob/main/fleet.yml) first and export the app manifest. Review the signed diff, release notes, architecture support and changes affecting the [saved configuration](upgrading.md). A proposed update is not a published version.
 
-- upstream name and source repository
-- Dockerfile ARG that pins the upstream version
-- optional digest ARGs for images that should be immutable
-- update strategy: `pr` for safe single-image bumps, `notify` for multi-image stacks that need manual review
-
-## Dify-Style Multi-Image Stacks
-
-Dify pins multiple companion images. Keep those bumps explicit so API, web, sandbox, plugin daemon, and digest changes move together in one reviewed release task.
-
-## Validation
-
-Run this from `aio-fleet` after changing upstream metadata or Dockerfile pins:
+With sibling checkouts, run this from the Fleet root.
 
 ```sh
-python -m aio_fleet validate --repo <repo>
-python -m aio_fleet release status --repo <repo>
+uv run aio-fleet validate-repo --repo fastcrw-aio --repo-path ../fastcrw-aio
 ```
+
+Run the unit and integration suites listed in the manifest in the app checkout. Follow the [release checklist](release-checklist.md) before promotion.
