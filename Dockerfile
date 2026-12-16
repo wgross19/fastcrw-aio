@@ -37,7 +37,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # CRW_VERSION and CRW_TARBALL_SHA256 must move together: the monitor computes
 # the tarball sha256 at PR time and rewrites BOTH ARGs in one commit (strategy
 # `pr`); the build below fails closed on any version/sha mismatch.
-ARG CRW_VERSION=v0.49.3
+ARG CRW_VERSION=v0.56.3
 
 # Rust target for the requested build arch. Only native (amd64) is wired here:
 # arm64 cross-compilation would need a pre-provisioned cross toolchain because
@@ -70,7 +70,7 @@ ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
 # CRW_TARBALL_SHA256 is the pin for us/crw v0.33.0 (bcf64392) and must be
 # updated in lockstep with CRW_VERSION above. The inline default keeps
 # read_arg() working between PRs; aio-fleet's monitor rewrites it.
-ARG CRW_TARBALL_SHA256=a07087f21b428b1dcfcbb76aa942ab8b8235c3dfb735b8611d9edd85cf1bb16c
+ARG CRW_TARBALL_SHA256=749b00f0572c37d9f3a31e56ad8c577ad892e957bf88f77dc1962f7c4c4866e4
 RUN set -eux; \
     curl -fsSL -o /tmp/crw.tar.gz \
       "https://github.com/us/crw/archive/refs/tags/${CRW_VERSION}.tar.gz"; \
