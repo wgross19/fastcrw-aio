@@ -19,11 +19,11 @@ Keep these results private. If there is no repository digest, preserve a usable 
 
 ## Preserve configuration and data
 
-| What the mount check shows | Next step |
-|---|---|
-| Both `/config` and `/data` are `bind` mounts with the intended writable host folders | Keep both mappings. Back up both folders while the container is stopped. |
-| Either target is a `volume` or missing | Keep the old container and volumes. Stop it, then follow the [copy and mapping procedure](../README.md#existing-installations). Verify the copy, including hidden files and ownership, before applying any changes. |
-| A mount points to an unexpected path, or the original files cannot be located | Stop. Do not mount an empty directory over the target, remove the container or prune any Docker volume. |
+| What the mount check shows                                                           | Next step                                                                                                                                                                                                           |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Both `/config` and `/data` are `bind` mounts with the intended writable host folders | Keep both mappings. Back up both folders while the container is stopped.                                                                                                                                            |
+| Either target is a `volume` or missing                                               | Keep the old container and volumes. Stop it, then follow the [copy and mapping procedure](../README.md#existing-installations). Verify the copy, including hidden files and ownership, before applying any changes. |
+| A mount points to an unexpected path, or the original files cannot be located        | Stop. Do not mount an empty directory over the target, remove the container or prune any Docker volume.                                                                                                             |
 
 Keep your API keys, renderer settings and SearXNG URL. A host port can differ from the internal listener. A legacy `CRW_SERVER__PORT` setting must agree with the container side of the port mapping. The new template targets `3000`. Keep `9222` private for LightPanda.
 

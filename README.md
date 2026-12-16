@@ -57,10 +57,10 @@ Optional advanced fields control OpenAlex, Semantic Scholar, the renderer memory
 3. Set `CRW_SEARCH__SEARXNG_URL` to a reachable SearXNG service if you use search or research. Keep the internal port at `3000`. Choose an unused host port.
 4. Apply, then check `http://<server>:<host-port>/health` and a known request from the client. Use the host port in your client.
 
-| Container path | Suggested host directory | Contents |
-|---|---|---|
-| `/config` | `/mnt/user/appdata/fastcrw-aio/config` | Generated runtime settings |
-| `/data` | `/mnt/user/appdata/fastcrw-aio/data` | Application files |
+| Container path | Suggested host directory               | Contents                   |
+| -------------- | -------------------------------------- | -------------------------- |
+| `/config`      | `/mnt/user/appdata/fastcrw-aio/config` | Generated runtime settings |
+| `/data`        | `/mnt/user/appdata/fastcrw-aio/data`   | Application files          |
 
 The wrapper regenerates `/config/aio/crw-runtime.toml` on startup. Set options in the template. Give each instance its own writable folders.
 
