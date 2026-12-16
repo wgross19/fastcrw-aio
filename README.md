@@ -91,10 +91,7 @@ Core fields:
 - `CRW_SEARCH__SEARXNG_URL`, external SearXNG URL (e.g. `http://192.168.1.100:8080`)
 - `CRW_RENDERER__MODE`, default `auto`
 
-The internal API port is pinned to `3000` in the image (`CRW_SERVER__PORT`
-is set in the Dockerfile). The published host port is the only port knob;
-change it in the Unraid template's API Port field. `CRW_MEM_LIMIT` (default
-`2g`) is an advanced, hidden field.
+The current Unraid template maps the host **API Port** to container port `3000`. Change only the host port for a new install. `CRW_MEM_LIMIT` defaults to `2g`.
 
 Advanced fields are optional and hidden in the Unraid template.
 
@@ -111,6 +108,15 @@ Keep the existing Compose stack until a separate migration decision is approved.
 Check the [published versions and notes](https://github.com/wgross19/fastcrw-aio/releases) before updating. Confirm that the image tag in Unraid tracks the intended release and preserve your API keys, SearXNG settings and port. Follow the storage instructions above before recreating an older container. Verify `/health` and a known scrape after the update.
 
 The Factory checks the pinned upstream archive against its SHA-256 during the build. This detects changed bytes. A merged source change alone does not prove a new image has been published or distributed through Community Applications.
+
+### Older saved templates
+
+Before recreating the container, back up your saved settings privately and verify the storage mappings above. These compatibility rules apply to images built with this change.
+
+- Old search engine fields can be absent, empty or set to the exact original text. The wrapper drops those strings before starting the server so it reads the bundled engine lists. The original `CRW_SEARCH__GITHUB_ENGINES` value was `github`. The original `CRW_SEARCH__RESEARCH_ENGINES` value was `arxiv,crossref,google scholar,semantic scholar`.
+- A custom list stops startup before the wrapper rewrites its runtime configuration. If the bundled lists are acceptable, remove both old engine fields from the saved template and reapply. Otherwise keep the previous image and settings until you can migrate your custom lists. Leave the API keys and SearXNG URL in place.
+- A saved `CRW_SERVER__PORT` override changes the single internal API listener and the Docker health check. Use decimal ports 1–65535 without leading zeros. Port 9222 belongs to LightPanda. With an internal override of `3311`, an existing mapping such as `8080:3311` still serves clients on host port `8080`. Docker health checks cannot detect a mismatched host mapping.
+- The current template always targets `3000`. To use it, remove the old override and keep the same host port, for example `8080:3000`. A blank override also selects `3000`. The bundled `aio doctor` checks the default API port and may report a listener error on a custom internal port. Verify `/health` and an authenticated request through the actual host port.
 
 ## License
 

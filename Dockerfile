@@ -39,13 +39,6 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # `pr`); the build below fails closed on any version/sha mismatch.
 ARG CRW_VERSION=v0.49.3
 
-# Internal API listener port, pinned for the AIO bundle. The published host
-# port is the only operator-facing knob (Unraid template "API Port" field);
-# the container always serves the API on this fixed port so the Dockerfile
-# EXPOSE, healthcheck, and /mcp URLs stay consistent. Healthcheck hardcodes
-# 3000 below — keep both in sync if this ever changes.
-ENV CRW_SERVER__PORT=3000
-
 # Rust target for the requested build arch. Only native (amd64) is wired here:
 # arm64 cross-compilation would need a pre-provisioned cross toolchain because
 # this image deliberately has no apt-get (aio policy). LightPanda is amd64-only
@@ -183,13 +176,17 @@ VOLUME ["/config", "/data"]
 # crw-server resolves config.default.toml relative to the working directory.
 WORKDIR /app
 
-# crw-server API on 3000; LightPanda CDP stays internal on 9222.
+# Current template target. Older saved environments may override the listener.
+# Only expose the default API port. LightPanda CDP stays internal on 9222.
+ENV CRW_SERVER__PORT=3000
 EXPOSE 3000
 
 ENV S6_CMD_WAIT_FOR_SERVICES_MAXTIME=300000
 ENV S6_BEHAVIOUR_IF_STAGE2_FAILS=2
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-  CMD curl -fsS http://localhost:3000/health >/dev/null || exit 1
+  CMD port="${CRW_SERVER__PORT:-3000}" && \
+      [[ "${port}" =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535 && port != 9222)) && \
+      curl -q -fsS --noproxy '*' "http://127.0.0.1:${port}/health" >/dev/null || exit 1
 
 ENTRYPOINT ["/init"]
