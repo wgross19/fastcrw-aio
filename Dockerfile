@@ -22,8 +22,8 @@ ARG CARGO_PACKAGES="-p crw-server --features cdp"
 # Not pulled into the Rust stages; used as the runtime s6 overlay provider.
 # Build the shared diagnostic CLI from reviewed immutable Fleet source.
 FROM rust:1.97-bookworm@sha256:606f3248aa86ce49e0b98d9e0bbffde042adeb18982320f97bcc218615de1c99 AS aio-diagnostics
-RUN mkdir -p /build && curl -fsSL --retry 3 -o /build/aio.rs https://raw.githubusercontent.com/wgross19/aio-fleet/9b0753d5589b43e5a8cc87a081b016609cb24cdb/infra/runtime/aio.rs \
-    && printf '%s  %s\n' 'c687f0cfc15a7e62b104120019a3cdd1180ec2bd587c06b5d9eb81f78a0edf8a' '/build/aio.rs' >/build/checksum \
+RUN mkdir -p /build && curl -fsSL --retry 3 -o /build/aio.rs https://raw.githubusercontent.com/wgross19/aio-fleet/ddd970056b0ae58112bfbe58e9a42504fb65ed7a/infra/runtime/aio.rs \
+    && printf '%s  %s\n' 'd31e4d85af5bc073532772fd09827712f29e902ae1792e48c1b216274c994fa0' '/build/aio.rs' >/build/checksum \
     && sha256sum -c /build/checksum
 RUN AIO_PROFILE=fastcrw-aio rustc --edition=2021 -Dwarnings -O -Cstrip=symbols /build/aio.rs -o /build/aio
 
@@ -185,8 +185,9 @@ ENV S6_CMD_WAIT_FOR_SERVICES_MAXTIME=300000
 ENV S6_BEHAVIOUR_IF_STAGE2_FAILS=2
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-  CMD port="${CRW_SERVER__PORT:-3000}" && \
-      [[ "${port}" =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535 && port != 9222)) && \
+  CMD port="${CRW_SERVER__PORT:-3000}"; \
+      case "$port" in *[!0-9]*|0*|??????*|9222) exit 1 ;; esac; \
+      [ "$port" -le 65535 ] && \
       curl -q -fsS --noproxy '*' "http://127.0.0.1:${port}/health" >/dev/null || exit 1
 
 ENTRYPOINT ["/init"]

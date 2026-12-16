@@ -88,3 +88,20 @@ def test_recreate_keeps_both_appdata_paths(runtime: DockerRuntime) -> None:
         assert (
             container.read_text("/data/after").strip() == "after-recreation"
         )  # nosec B101
+
+
+def test_saved_listener_matches_host_mapping_and_doctor(runtime: DockerRuntime) -> None:
+    settings = {
+        "CRW_SEARCH__GITHUB_ENGINES": "github",
+        "CRW_SEARCH__RESEARCH_ENGINES": "arxiv,crossref,google scholar,semantic scholar",
+        "CRW_SERVER__PORT": "3311",
+    }
+    with runtime.container(env_overrides=settings, internal_port=3311) as container:
+        container.wait_for_http()
+        report = json.loads(container.exec("aio doctor --json").stdout)
+        checks = {row["name"]: row["status"] for row in report["checks"]}
+        assert checks["api-port"] == "pass"  # nosec B101
+        assert checks["api"] == "pass"  # nosec B101
+        container.restart()
+        container.wait_for_http()
+        assert container.exec("aio doctor --json").returncode == 0  # nosec B101

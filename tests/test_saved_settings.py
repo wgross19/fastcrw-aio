@@ -19,9 +19,11 @@ DEFAULTS = {
 PORT = "CRW_SERVER__PORT"
 
 
-def _bash(script: str, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+def _bash(
+    script: str, env: dict[str, str], shell: str = BASH
+) -> subprocess.CompletedProcess[str]:
     return subprocess.run(  # nosec B603 - only repository scripts, inputs passed as environment
-        [BASH, "-c", script],
+        [shell, "-c", script],
         env={"PATH": os.defpath, **env},
         text=True,
         capture_output=True,
@@ -101,7 +103,8 @@ def test_custom_engines_stop_before_writing(
         "12345678901234567890123456",
     ],
 )
-def test_listener_and_health_agree(tmp_path: Path, port: str) -> None:
+@pytest.mark.parametrize("shell", [BASH, "/bin/sh"])
+def test_listener_and_health_agree(tmp_path: Path, port: str, shell: str) -> None:
     env = {PORT: port}
     result = _run_cont_init(
         config_src=None, runtime_config=tmp_path / "run.toml", env=env
@@ -114,7 +117,7 @@ def test_listener_and_health_agree(tmp_path: Path, port: str) -> None:
         .split("CMD ", 1)[1]
         .split("\n\n", 1)[0]
     )
-    check = _bash('curl() { printf "%s\\n" "$@" >&2; }\n' + command, env)
+    check = _bash('curl() { printf "%s\\n" "$@" >&2; }\n' + command, env, shell)
     if port in {"", "1", "3000", "3311", "65535"}:
         assert result.returncode == check.returncode == 0  # nosec B101
         effective = _service_env(env)[PORT]

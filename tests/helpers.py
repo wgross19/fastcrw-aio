@@ -135,7 +135,8 @@ class DockerRuntime:
         self,
         *,
         env_overrides: dict[str, str] | None = None,
-    ) -> Iterator["ContainerHandle"]:
+        internal_port: int = 3000,
+    ) -> Iterator[ContainerHandle]:
         suffix = uuid.uuid4().hex[:10]
         name = f"aio-template-pytest-{suffix}"
         http_port = reserve_host_port()
@@ -151,7 +152,7 @@ class DockerRuntime:
                 "--name",
                 name,
                 "-p",
-                f"{http_port}:3000",
+                f"127.0.0.1:{http_port}:{internal_port}",
                 "-v",
                 f"{config_volume}:/config",
                 "-v",
