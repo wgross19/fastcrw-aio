@@ -119,7 +119,8 @@ def test_listener_and_health_agree(tmp_path: Path, port: str) -> None:
         assert result.returncode == check.returncode == 0  # nosec B101
         effective = _service_env(env)[PORT]
         assert effective == (port or "3000")  # nosec B101
-        assert check.stderr.splitlines()[-1] == f"http://127.0.0.1:{effective}/health"  # nosec B101
+        url = f"http://127.0.0.1:{effective}/health"
+        assert check.stderr.splitlines()[-1] == url  # nosec B101
     else:
         assert result.returncode != 0 and check.returncode != 0  # nosec B101
         assert not check.stderr  # nosec B101
