@@ -17,9 +17,59 @@ Before updating, inspect the existing /config and /data mounts. Older saved v2 t
 For a first install, choose separate writable host folders, leave the internal API port at 3000 and select an available host port. Keep the service on a trusted network. Set API Keys in advanced settings to restrict access. Without keys the API is open.
 
 LightPanda runs inside the container for JavaScript rendering. Leave port 9222 private. Supply a reachable external SearXNG URL with JSON enabled for search and research.</Overview>
-  <Changes>### 2026-11-04&#xD;
+  <Changes>### 2026-12-19&#xD;
 - Generated from CHANGELOG.md during release preparation. Do not edit manually.&#xD;
-- Bump crw to v0.39.1 (#43)</Changes>
+- Updates the bundled application to v0.59.0. This includes 46 upstream releases.&#xD;
+- **Pause automatic updates.** Before replacing the container, follow the [FastCRW upgrade guide](https://github.com/wgross19/fastcrw-aio/blob/main/docs/upgrading.md). Save your Unraid template, stop the container and back up /config and /data. Restore any anonymous volumes to new host folders and verify the files and both path mappings.&#xD;
+- Saved custom engine lists can prevent startup. Keep your current image, ports and credentials. Test your settings on a copy before switching.&#xD;
+- If recovery is needed, restore the matching data and image together. An older image cannot reverse a database migration.&#xD;
+- [v0.40.0](https://github.com/fastcrw/crw/releases/tag/v0.40.0)&#xD;
+- [v0.41.0](https://github.com/fastcrw/crw/releases/tag/v0.41.0) Keep your saved template and compare configuration options.&#xD;
+- [v0.42.0](https://github.com/fastcrw/crw/releases/tag/v0.42.0)&#xD;
+- [v0.42.1](https://github.com/fastcrw/crw/releases/tag/v0.42.1)&#xD;
+- [v0.43.0](https://github.com/fastcrw/crw/releases/tag/v0.43.0)&#xD;
+- [v0.43.1](https://github.com/fastcrw/crw/releases/tag/v0.43.1)&#xD;
+- [v0.43.2](https://github.com/fastcrw/crw/releases/tag/v0.43.2)&#xD;
+- [v0.44.0](https://github.com/fastcrw/crw/releases/tag/v0.44.0)&#xD;
+- [v0.44.1](https://github.com/fastcrw/crw/releases/tag/v0.44.1)&#xD;
+- [v0.44.2](https://github.com/fastcrw/crw/releases/tag/v0.44.2)&#xD;
+- [v0.44.3](https://github.com/fastcrw/crw/releases/tag/v0.44.3)&#xD;
+- [v0.45.0](https://github.com/fastcrw/crw/releases/tag/v0.45.0)&#xD;
+- [v0.45.1](https://github.com/fastcrw/crw/releases/tag/v0.45.1)&#xD;
+- [v0.46.0](https://github.com/fastcrw/crw/releases/tag/v0.46.0)&#xD;
+- [v0.46.1](https://github.com/fastcrw/crw/releases/tag/v0.46.1)&#xD;
+- [v0.46.2](https://github.com/fastcrw/crw/releases/tag/v0.46.2)&#xD;
+- [v0.46.3](https://github.com/fastcrw/crw/releases/tag/v0.46.3)&#xD;
+- [v0.47.0](https://github.com/fastcrw/crw/releases/tag/v0.47.0)&#xD;
+- [v0.47.1](https://github.com/fastcrw/crw/releases/tag/v0.47.1)&#xD;
+- [v0.48.0](https://github.com/fastcrw/crw/releases/tag/v0.48.0)&#xD;
+- [v0.49.0](https://github.com/fastcrw/crw/releases/tag/v0.49.0)&#xD;
+- [v0.49.1](https://github.com/fastcrw/crw/releases/tag/v0.49.1)&#xD;
+- [v0.49.2](https://github.com/fastcrw/crw/releases/tag/v0.49.2)&#xD;
+- [v0.49.3](https://github.com/fastcrw/crw/releases/tag/v0.49.3)&#xD;
+- [v0.49.4](https://github.com/fastcrw/crw/releases/tag/v0.49.4)&#xD;
+- [v0.49.5](https://github.com/fastcrw/crw/releases/tag/v0.49.5) Verify port mappings and client URLs.&#xD;
+- [v0.50.0](https://github.com/fastcrw/crw/releases/tag/v0.50.0)&#xD;
+- [v0.50.1](https://github.com/fastcrw/crw/releases/tag/v0.50.1)&#xD;
+- [v0.51.0](https://github.com/fastcrw/crw/releases/tag/v0.51.0)&#xD;
+- [v0.52.0](https://github.com/fastcrw/crw/releases/tag/v0.52.0)&#xD;
+- [v0.53.0](https://github.com/fastcrw/crw/releases/tag/v0.53.0)&#xD;
+- [v0.53.1](https://github.com/fastcrw/crw/releases/tag/v0.53.1)&#xD;
+- [v0.54.0](https://github.com/fastcrw/crw/releases/tag/v0.54.0)&#xD;
+- [v0.54.1](https://github.com/fastcrw/crw/releases/tag/v0.54.1)&#xD;
+- [v0.55.0](https://github.com/fastcrw/crw/releases/tag/v0.55.0) Keep your saved template and compare configuration options. Check container settings and persistent storage.&#xD;
+- [v0.55.1](https://github.com/fastcrw/crw/releases/tag/v0.55.1)&#xD;
+- [v0.55.2](https://github.com/fastcrw/crw/releases/tag/v0.55.2)&#xD;
+- [v0.55.3](https://github.com/fastcrw/crw/releases/tag/v0.55.3)&#xD;
+- [v0.55.4](https://github.com/fastcrw/crw/releases/tag/v0.55.4)&#xD;
+- [v0.56.0](https://github.com/fastcrw/crw/releases/tag/v0.56.0)&#xD;
+- [v0.56.1](https://github.com/fastcrw/crw/releases/tag/v0.56.1)&#xD;
+- [v0.56.2](https://github.com/fastcrw/crw/releases/tag/v0.56.2)&#xD;
+- [v0.56.3](https://github.com/fastcrw/crw/releases/tag/v0.56.3)&#xD;
+- [v0.57.0](https://github.com/fastcrw/crw/releases/tag/v0.57.0)&#xD;
+- [v0.58.0](https://github.com/fastcrw/crw/releases/tag/v0.58.0)&#xD;
+- [v0.59.0](https://github.com/fastcrw/crw/releases/tag/v0.59.0)&#xD;
+- [Selected source](https://github.com/fastcrw/crw/commit/af3ef0688750f68fd6446fd752899935484f33de)</Changes>
   <Category>Tools:Utilities</Category>
   <WebUI>http://[IP]:[PORT:3000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/wgross19/awesome-unraid/main/fastcrw-aio.xml</TemplateURL>
