@@ -29,13 +29,25 @@ if [[ -n ${CRW_SEARCH__GITHUB_ENGINES-} && ${CRW_SEARCH__GITHUB_ENGINES} != gith
 	exit 1
 fi
 
-# The native loader turns comma separators, whitespace or an empty JSON
-# array into no keys. Reject ambiguous nonempty overrides before seeding.
-if [[ -n ${CRW_AUTH__API_KEYS-} ]] &&
-	[[ ${CRW_AUTH__API_KEYS} =~ ^[[:space:],]+$ || ${CRW_AUTH__API_KEYS} =~ ^[[:space:]]*\[[[:space:]]*\][[:space:]]*$ ]]; then
-	echo "[crw-config] CRW_AUTH__API_KEYS contains no keys. Restore the saved keys or clear the field to use file settings." >&2
-	exit 1
-fi
+# Mirror the whitespace accepted by Rust str::trim(), including nonbreaking
+# spaces pasted into saved fields. Compare a temporary copy only. Bash 3.2
+# and the minimal runtime do not share Unicode escapes or locale tables.
+validate_key_override() {
+	local LC_ALL=C
+	local probe="${CRW_AUTH__API_KEYS-}" space
+	for space in $'\xc2\x85' $'\xc2\xa0' $'\xe1\x9a\x80' \
+		$'\xe2\x80\x80' $'\xe2\x80\x81' $'\xe2\x80\x82' $'\xe2\x80\x83' \
+		$'\xe2\x80\x84' $'\xe2\x80\x85' $'\xe2\x80\x86' $'\xe2\x80\x87' \
+		$'\xe2\x80\x88' $'\xe2\x80\x89' $'\xe2\x80\x8a' $'\xe2\x80\xa8' \
+		$'\xe2\x80\xa9' $'\xe2\x80\xaf' $'\xe2\x81\x9f' $'\xe3\x80\x80'; do
+		probe="${probe//"${space}"/ }"
+	done
+	if [[ ${probe} =~ ^[[:space:],]+$ || ${probe} =~ ^[[:space:]]*\[[[:space:]]*\][[:space:]]*$ ]]; then
+		echo "[crw-config] CRW_AUTH__API_KEYS contains no keys. Restore the saved keys or clear the field to use file settings." >&2
+		exit 1
+	fi
+}
+validate_key_override
 
 # Keep this check in sync with Docker HEALTHCHECK. LightPanda owns 9222.
 port="${CRW_SERVER__PORT:-3000}"

@@ -177,7 +177,10 @@ def test_unavailable_renderer_stops_before_touching_storage(tmp_path: Path) -> N
     assert not path.exists()  # nosec B101
 
 
-@pytest.mark.parametrize("empty", [" ", "   , ,", "\t,\n", "[]", " [  ] "])
+@pytest.mark.parametrize(
+    "empty",
+    [" ", "   , ,", "\t,\n", "[]", " [  ] ", "\u00a0", "\u2007,\u202f", "\u00a0[]"],
+)
 def test_empty_key_list_cannot_hide_custom_keys(tmp_path: Path, empty: str) -> None:
     out = tmp_path / "run.toml"
     auth = tmp_path / "custom.toml"
