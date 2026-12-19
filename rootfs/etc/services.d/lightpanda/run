@@ -6,8 +6,25 @@ set -euo pipefail
 # reachable only inside the container. crw-server connects to it via
 # [renderer.lightpanda].ws_url in the runtime config.
 
+# Only the API service needs access to the configured API and provider keys.
+unset CRW_AUTH__API_KEYS CRW_SEARCH__OPENALEX_API_KEY CRW_SEARCH__S2_API_KEY
+
 export HOME="/home/appuser"
 export USER="appuser"
 export LOGNAME="appuser"
+export LIGHTPANDA_DISABLE_TELEMETRY=true
 
-exec /command/s6-setuidgid appuser /usr/local/bin/lightpanda serve --host 127.0.0.1 --port 9222
+# Follow FastCRW's Compose address policy, keeping CDP on loopback. The
+# upstream test switch is reserved for isolated CI networks with fake data.
+set -- serve --host 127.0.0.1 --port 9222
+if [[ ${CRW_ALLOW_LOOPBACK_FOR_TESTS-} != 1 ]]; then
+	set -- "$@" --block-private-networks
+	for cidr in 0.0.0.0/8 10.0.0.0/8 127.0.0.0/8 169.254.0.0/16 \
+		172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 224.0.0.0/4 \
+		240.0.0.0/4 192.0.0.0/24 192.0.2.0/24 198.18.0.0/15 \
+		198.51.100.0/24 203.0.113.0/24 fc00::/7 fe80::/10 \
+		fec0::/10 ff00::/8 ::/96 64:ff9b:1::/48 2002::/16; do
+		set -- "$@" --block-cidrs "${cidr}"
+	done
+fi
+exec /command/s6-setuidgid appuser /usr/local/bin/lightpanda "$@"

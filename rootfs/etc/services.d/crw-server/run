@@ -10,8 +10,9 @@ export HOME="/home/appuser"
 export USER="appuser"
 export LOGNAME="appuser"
 
-# Point crw-server at the runtime config materialized at boot. When unset,
-# crw-server falls back to config.local.toml in the working directory.
+# s6 starts in the service directory. Resolve upstream config.default.toml
+# from the image and let crw-server layer the explicit settings and environment.
+cd /app
 export CRW_CONFIG="${CRW_CONFIG:-/config/aio/crw-runtime.toml}"
 
 # with-contenv restores the original Docker environment for each service
@@ -19,5 +20,14 @@ export CRW_CONFIG="${CRW_CONFIG:-/config/aio/crw-runtime.toml}"
 # the upstream arrays. cont-init has already refused custom engine values.
 unset CRW_SEARCH__GITHUB_ENGINES CRW_SEARCH__RESEARCH_ENGINES
 export CRW_SERVER__PORT="${CRW_SERVER__PORT:-3000}"
+
+# Empty optional template fields must not erase a configured TOML key,
+# provider or renderer. Preserve non-empty values for the native parser.
+for setting in CRW_AUTH__API_KEYS CRW_SEARCH__SEARXNG_URL CRW_RENDERER__MODE \
+	CRW_SEARCH__OPENALEX_API_KEY CRW_SEARCH__OPENALEX_MAILTO CRW_SEARCH__S2_API_KEY; do
+	if [[ -z ${!setting-} ]]; then
+		unset "${setting}"
+	fi
+done
 
 exec /command/s6-setuidgid appuser /usr/local/bin/crw-server

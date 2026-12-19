@@ -29,6 +29,14 @@ if [[ -n ${CRW_SEARCH__GITHUB_ENGINES-} && ${CRW_SEARCH__GITHUB_ENGINES} != gith
 	exit 1
 fi
 
+# The native loader turns comma separators, whitespace or an empty JSON
+# array into no keys. Reject ambiguous nonempty overrides before seeding.
+if [[ -n ${CRW_AUTH__API_KEYS-} ]] &&
+	[[ ${CRW_AUTH__API_KEYS} =~ ^[[:space:],]+$ || ${CRW_AUTH__API_KEYS} =~ ^[[:space:]]*\[[[:space:]]*\][[:space:]]*$ ]]; then
+	echo "[crw-config] CRW_AUTH__API_KEYS contains no keys. Restore the saved keys or clear the field to use file settings." >&2
+	exit 1
+fi
+
 # Keep this check in sync with Docker HEALTHCHECK. LightPanda owns 9222.
 port="${CRW_SERVER__PORT:-3000}"
 if ! [[ ${port} =~ ^[1-9][0-9]{0,4}$ ]] || ((port > 65535 || port == 9222)); then
@@ -39,9 +47,9 @@ fi
 # CRW_RENDERER__MODE must be a known renderer mode when set.
 if [[ -n ${CRW_RENDERER__MODE-} ]]; then
 	case "${CRW_RENDERER__MODE}" in
-	auto | lightpanda | playwright | chrome | camoufox | none) ;;
+	auto | lightpanda | playwright | chrome | none) ;;
 	*)
-		echo "[crw-config] ERROR: CRW_RENDERER__MODE='${CRW_RENDERER__MODE}' is not a valid renderer mode (auto|lightpanda|playwright|chrome|camoufox|none)." >&2
+		echo "[crw-config] ERROR: CRW_RENDERER__MODE is not a valid renderer mode for this build (auto|lightpanda|playwright|chrome|none)." >&2
 		exit 1
 		;;
 	esac
@@ -50,40 +58,83 @@ fi
 # CRW_SEARCH__SEARXNG_URL must be an http(s) URL when set.
 if [[ -n ${CRW_SEARCH__SEARXNG_URL-} ]]; then
 	case "${CRW_SEARCH__SEARXNG_URL}" in
-	http://* | https://*) ;;
+	http://?* | https://?*) ;;
 	*)
-		echo "[crw-config] ERROR: CRW_SEARCH__SEARXNG_URL='${CRW_SEARCH__SEARXNG_URL}' must be an http(s) URL." >&2
+		echo "[crw-config] ERROR: CRW_SEARCH__SEARXNG_URL must be an http(s) URL." >&2
 		exit 1
 		;;
 	esac
 fi
 
-# --- Write runtime config ---------------------------------------------------
+# --- Seed the runtime file once ---------------------------------------------
 CONFIG_SRC="${AIO_CRW_CONFIG_SRC:-/app/config.docker.toml}"
 RUNTIME_CONFIG="${AIO_CRW_RUNTIME_CONFIG:-/config/aio/crw-runtime.toml}"
-mkdir -p "$(dirname "${RUNTIME_CONFIG}")"
 
-if [[ -f ${CONFIG_SRC} ]]; then
-	# Avoid incompatible GNU/BSD sed -i syntax. Replace only after success.
-	if [[ -e ${RUNTIME_CONFIG} && ${CONFIG_SRC} -ef ${RUNTIME_CONFIG} ]]; then
-		echo "[crw-config] Config source and runtime file must differ." >&2
+# The server resolves relative names in /app. Never seed or modify a custom
+# file. Require readable content, leaving syntax and settings to crw-server.
+if [[ -n ${CRW_CONFIG-} && ${CRW_CONFIG} != "${RUNTIME_CONFIG}" ]]; then
+	if [[ ${CRW_CONFIG} != /* ]]; then
+		cd /app
+	fi
+	if [[ ! -f ${CRW_CONFIG} || ! -s ${CRW_CONFIG} ]] ||
+		! /command/s6-setuidgid appuser /usr/bin/grep -q '^[[:space:]]*[^[:space:]#]' -- "${CRW_CONFIG}" 2>/dev/null; then
+		echo "[crw-config] CRW_CONFIG must point to a readable file containing settings. Preserve your copy and check the upgrade guide." >&2
 		exit 1
 	fi
-	tmp_config="$(mktemp "${RUNTIME_CONFIG}.XXXXXX")"
-	trap 'rm -f -- "${tmp_config}"' EXIT
-	sed 's#ws://lightpanda:9222/#ws://127.0.0.1:9222/#g' "${CONFIG_SRC}" >"${tmp_config}"
-	mv -f -- "${tmp_config}" "${RUNTIME_CONFIG}"
-	trap - EXIT
-else
-	# No bundled docker config; write a minimal runtime config.
-	cat >"${RUNTIME_CONFIG}" <<'EOF'
-[renderer.lightpanda]
-ws_url = "ws://127.0.0.1:9222/"
-EOF
+	exit 0
 fi
 
-chown root:appuser /config/aio "${RUNTIME_CONFIG}" 2>/dev/null || true
-chmod 750 "$(dirname "${RUNTIME_CONFIG}")"
-chmod 640 "${RUNTIME_CONFIG}"
+config_dir="$(dirname "${RUNTIME_CONFIG}")"
+if [[ ! -s ${CONFIG_SRC} || ! -f ${CONFIG_SRC} || ${CONFIG_SRC} -ef ${RUNTIME_CONFIG} ]]; then
+	echo "[crw-config] Missing, empty or conflicting configuration source. Check the image and mappings." >&2
+	exit 1
+fi
+if [[ -L ${config_dir} || -L ${RUNTIME_CONFIG} || (-e ${RUNTIME_CONFIG} && ! -f ${RUNTIME_CONFIG}) ]]; then
+	echo "[crw-config] Unsafe runtime path. Preserve the original and check the configuration mapping." >&2
+	exit 1
+fi
 
-echo "[crw-config] Runtime config written to ${RUNTIME_CONFIG}."
+renderer_substitution='s#ws://lightpanda:9222/#ws://127.0.0.1:9222/#g'
+
+# Root can read a file even when the API service cannot traverse its parent.
+require_access() {
+	if ! /command/s6-setuidgid appuser /usr/bin/test "$1" "$2"; then
+		echo "[crw-config] appuser cannot access runtime settings. Preserve the original permissions and check the upgrade guide." >&2
+		exit 1
+	fi
+}
+
+# The shipped images generated the same defaults. Preserve all retained
+# metadata. A different file may contain credentials or local edits.
+if [[ -f ${RUNTIME_CONFIG} ]]; then
+	require_access -r "${RUNTIME_CONFIG}"
+	if ! sed "${renderer_substitution}" "${CONFIG_SRC}" | cmp -s - "${RUNTIME_CONFIG}"; then
+		echo "[crw-config] Retained runtime configuration differs. Back it up and review the upgrade guide before choosing CRW_CONFIG or bundled defaults." >&2
+		exit 1
+	fi
+	exit 0
+fi
+
+if [[ ! -d ${config_dir} ]]; then
+	staged_dir="$(mktemp -d "${config_dir}.XXXXXX")"
+	trap 'rmdir -- "${staged_dir}"' EXIT
+	chown root:appuser "${staged_dir}"
+	chmod 750 "${staged_dir}"
+	mv -nT -- "${staged_dir}" "${config_dir}"
+	[[ ! -d ${staged_dir} ]] || exit 1
+	trap - EXIT
+fi
+require_access -x "${config_dir}"
+tmp_config="$(mktemp "${RUNTIME_CONFIG}.XXXXXX")"
+trap 'rm -f -- "${tmp_config}"' EXIT
+sed "${renderer_substitution}" "${CONFIG_SRC}" >"${tmp_config}"
+chown root:appuser "${tmp_config}"
+chmod 640 "${tmp_config}"
+require_access -r "${tmp_config}"
+mv -nT -- "${tmp_config}" "${RUNTIME_CONFIG}"
+if [[ -e ${tmp_config} ]]; then
+	echo "[crw-config] Runtime file appeared during initialization. Check for another writer." >&2
+	exit 1
+fi
+trap - EXIT
+echo "[crw-config] Created initial runtime configuration."
