@@ -35,7 +35,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Fleet monitors stable tags on fastcrw/crw and updates CRW_VERSION and
 # CRW_TARBALL_SHA256 in one pull request. Reject an archive mismatch.
-ARG CRW_VERSION=v0.49.3
+ARG CRW_VERSION=v0.59.0
 
 # The curl bundle and renderer target Linux AMD64 only.
 ARG TARGETARCH
@@ -50,7 +50,7 @@ ENV RUST_TARGET=x86_64-unknown-linux-gnu \
 
 # Verify the source once for all build stages. Keep the checksum inline
 # so the Fleet monitor can read it between releases.
-ARG CRW_TARBALL_SHA256=a07087f21b428b1dcfcbb76aa942ab8b8235c3dfb735b8611d9edd85cf1bb16c
+ARG CRW_TARBALL_SHA256=cd4c25bdb8e374e8b585ce75dea40d569d6e6808723b9e06e6a09808a8cba0eb
 RUN set -eux; \
     curl -fsSL -o /tmp/crw.tar.gz \
       "https://github.com/fastcrw/crw/archive/refs/tags/${CRW_VERSION}.tar.gz"; \
