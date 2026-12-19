@@ -5,7 +5,7 @@
 # =============================================================================
 # fastcrw-aio
 #
-# Builds crw-server v0.33.0 (us/crw @ bcf64392) with an upstream Rust
+# Builds the pinned crw-server from fastcrw/crw with a Rust
 # cargo-chef multi-stage build, then overlays the shared aio-base s6 runtime,
 # bundles the LightPanda JS renderer, curl (with its shared-lib closure) and a
 # healthcheck. Exposes crw-server on 3000; LightPanda runs in-container on
@@ -29,51 +29,31 @@ RUN AIO_PROFILE=fastcrw-aio rustc --edition=2021 -Dwarnings -O -Cstrip=symbols /
 
 FROM dub19/aio-base:s6-3.2.1.0@sha256:203e643ac3360e7c0930aa007fcaa0780d69cb068b5ce1bfe55bf1dfa4f36126 AS aio-base
 
-# ---- upstream crw build (us/crw v0.33.0 @ bcf64392) -------------------------
+# ---- pinned upstream crw build ----------------------------------------------
 FROM rust:1.97-bookworm@sha256:606f3248aa86ce49e0b98d9e0bbffde042adeb18982320f97bcc218615de1c99 AS chef
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Pinned upstream release tag, monitored by aio-fleet (github-tags, us/crw).
-# CRW_VERSION and CRW_TARBALL_SHA256 must move together: the monitor computes
-# the tarball sha256 at PR time and rewrites BOTH ARGs in one commit (strategy
-# `pr`); the build below fails closed on any version/sha mismatch.
+# Fleet monitors stable tags on fastcrw/crw and updates CRW_VERSION and
+# CRW_TARBALL_SHA256 in one pull request. Reject an archive mismatch.
 ARG CRW_VERSION=v0.49.3
 
-# Rust target for the requested build arch. Only native (amd64) is wired here:
-# arm64 cross-compilation would need a pre-provisioned cross toolchain because
-# this image deliberately has no apt-get (aio policy). LightPanda is amd64-only
-# upstream, so the AIO bundle targets linux/amd64.
+# The curl bundle and renderer target Linux AMD64 only.
 ARG TARGETARCH
-RUN set -eux; \
-    case "$TARGETARCH" in \
-      amd64) RUST_TARGET=x86_64-unknown-linux-gnu ;; \
-      arm64) \
-        if ! command -v aarch64-linux-gnu-gcc >/dev/null 2>&1; then \
-          echo "ERROR: arm64 cross-build requires a preinstalled aarch64-linux-gnu-gcc toolchain; this image cannot provision one (aio policy). Build with --platform=linux/amd64 instead." >&2; \
-          exit 1; \
-        fi; \
-        RUST_TARGET=aarch64-unknown-linux-gnu ;; \
-      *) echo "unsupported TARGETARCH=$TARGETARCH" >&2; exit 1 ;; \
-    esac; \
-    rustup target add "$RUST_TARGET"; \
-    echo "$RUST_TARGET" > /rust_target
+RUN test "$TARGETARCH" = amd64 || { echo "Build with --platform=linux/amd64" >&2; exit 1; }
 
-# Pinned cargo-chef so the cacher layer is deterministic. Parses the edition
-# 2024 / resolver-2 workspace used by crw v0.33.0.
+# Use the pinned cargo-chef to prepare the upstream workspace.
 RUN cargo install cargo-chef --locked --version 0.1.77
 
-ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+ENV RUST_TARGET=x86_64-unknown-linux-gnu \
     CARGO_PROFILE_RELEASE_LTO=thin \
     CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
 
-# Fetch + verify the pinned upstream source once (shared by the build stages).
-# CRW_TARBALL_SHA256 is the pin for us/crw v0.33.0 (bcf64392) and must be
-# updated in lockstep with CRW_VERSION above. The inline default keeps
-# read_arg() working between PRs; aio-fleet's monitor rewrites it.
+# Verify the source once for all build stages. Keep the checksum inline
+# so the Fleet monitor can read it between releases.
 ARG CRW_TARBALL_SHA256=a07087f21b428b1dcfcbb76aa942ab8b8235c3dfb735b8611d9edd85cf1bb16c
 RUN set -eux; \
     curl -fsSL -o /tmp/crw.tar.gz \
-      "https://github.com/us/crw/archive/refs/tags/${CRW_VERSION}.tar.gz"; \
+      "https://github.com/fastcrw/crw/archive/refs/tags/${CRW_VERSION}.tar.gz"; \
     echo "${CRW_TARBALL_SHA256}  /tmp/crw.tar.gz" | sha256sum -c -; \
     mkdir -p /app; \
     tar -C /app -xzf /tmp/crw.tar.gz --strip-components=1; \
@@ -91,7 +71,6 @@ ARG CARGO_PACKAGES
 COPY --from=planner /recipe.json /recipe.json
 # $CARGO_PACKAGES is intentionally unquoted so it word-splits into cargo args.
 RUN set -eux; \
-    RUST_TARGET="$(cat /rust_target)"; \
     cargo chef cook --release --target "$RUST_TARGET" \
       $CARGO_PACKAGES \
       --recipe-path /recipe.json
@@ -103,8 +82,7 @@ ARG CARGO_PACKAGES
 # Restore the real source tree before compiling the application binary.
 COPY --from=chef /app/ /app/
 RUN set -eux; \
-    RUST_TARGET="$(cat /rust_target)"; \
-    cargo build --release --target "$RUST_TARGET" \
+    cargo build --locked --release --target "$RUST_TARGET" \
       $CARGO_PACKAGES; \
     mkdir -p /out; \
     cp "target/${RUST_TARGET}/release/crw-server" /out/crw-server; \
@@ -128,8 +106,8 @@ RUN set -eu; \
     done
 
 # ---- LightPanda renderer bundle ---------------------------------------------
-# Upstream publishes a single amd64 binary; the runtime copies just the binary.
-FROM lightpanda/browser@sha256:43152c5077a932ee6a9b5b0e440ce7df9b9adfd3121cc31c74fb4a27289a981c AS lightpanda
+# Match FastCRW's native setup and Compose renderer. Copy the AMD64 binary only.
+FROM lightpanda/browser:1.0.4@sha256:a9d899882899802bc3a6b82622a7ca394f8e1b828452869a0965d2e5097e6116 AS lightpanda
 
 # ---- runtime ----------------------------------------------------------------
 FROM debian:bookworm-slim@sha256:7b140f374b289a7c2befc338f42ebe6441b7ea838a042bbd5acbfca6ec875818
@@ -160,16 +138,14 @@ COPY --from=chef /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificat
 RUN aio-harden pre && \
     groupadd --system appuser && \
     useradd --system --gid appuser --create-home --home-dir /home/appuser --shell /usr/sbin/nologin appuser && \
-    mkdir -p /config /data /run/service-app && \
-    chown -R appuser:appuser /run/service-app && \
+    mkdir -p /config /data && \
     aio-harden post
 
 COPY --from=aio-diagnostics /build/aio /usr/local/bin/aio
 COPY rootfs/ /
 
 RUN find /etc/cont-init.d -type f -exec chmod +x {} \; && \
-    find /etc/services.d -type f -name run -exec chmod +x {} \; && \
-    find /usr/local/bin -type f -name '*.py' -exec chmod +x {} \;
+    find /etc/services.d -type f -name run -exec chmod +x {} \;
 
 VOLUME ["/config", "/data"]
 
@@ -188,6 +164,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
   CMD port="${CRW_SERVER__PORT:-3000}"; \
       case "$port" in *[!0-9]*|0*|??????*|9222) exit 1 ;; esac; \
       [ "$port" -le 65535 ] && \
-      curl -q -fsS --noproxy '*' "http://127.0.0.1:${port}/health" >/dev/null || exit 1
+      curl -q -fsS --fail-early --max-time 4 --noproxy '*' \
+        "http://127.0.0.1:9222/json/version" "http://127.0.0.1:${port}/health" >/dev/null || exit 1
 
 ENTRYPOINT ["/init"]

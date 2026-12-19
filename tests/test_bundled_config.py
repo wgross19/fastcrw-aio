@@ -1,18 +1,12 @@
 from __future__ import annotations
 
-import os
-import shutil
-import subprocess  # nosec B404 - tests shell out to the bundled cont-init script
 import tempfile
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-CONT_INIT = ROOT / "rootfs/etc/cont-init.d/01-crw-config.sh"
+from tests.test_cont_init_config import ROOT, _run_cont_init
+
 BUNDLED_CONFIG = ROOT / "config.docker.toml"
-BASH = shutil.which("bash")
-if BASH is None:
-    raise RuntimeError("bash is required for cont-init tests")
 
 
 def _load_bundled_config() -> dict:
@@ -49,16 +43,7 @@ def test_cont_init_on_bundled_config_preserves_aiotuned_defaults() -> None:
     # SearXNG stays unset), while still materializing the runtime config.
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "crw-runtime.toml"
-        result = subprocess.run(  # nosec B603 - trusted local script
-            [BASH, str(CONT_INIT)],
-            env={
-                **os.environ,
-                "AIO_CRW_CONFIG_SRC": str(BUNDLED_CONFIG),
-                "AIO_CRW_RUNTIME_CONFIG": str(out),
-            },
-            text=True,
-            capture_output=True,
-        )
+        result = _run_cont_init(config_src=BUNDLED_CONFIG, runtime_config=out)
         assert result.returncode == 0, result.stderr  # nosec B101
         with out.open("rb") as fh:
             runtime = tomllib.load(fh)

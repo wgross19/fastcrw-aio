@@ -19,13 +19,13 @@ upstream:
     - component: crw
       name: crw
       source: github-tags
-      repo: us/crw
+      repo: fastcrw/crw
       dockerfile: Dockerfile
       version_key: CRW_VERSION
       tarball_sha_key: CRW_TARBALL_SHA256
       stable_only: true
       strategy: pr
-      release_notes_url: https://github.com/us/crw/releases
+      release_notes_url: https://github.com/fastcrw/crw/releases
 template:
   xml_paths:
     - fastcrw-aio.xml

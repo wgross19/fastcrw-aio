@@ -11,9 +11,10 @@ Record evidence against the exact source revision, image digests and template re
 ## Before changing a public tag
 
 - [ ] Confirm the [active release route](https://github.com/wgross19/aio-fleet/blob/main/production.json) and its required evidence, custody, recovery and approvals. Stop on missing proof or a changed digest.
-- [ ] Test a fresh install and upgrades with populated copies from the prior two stable images and any later shipped digest. Exercise [saved settings](https://github.com/wgross19/aio-fleet/blob/main/docs/saved-templates.md) and custom host mappings on Linux AMD64. Record any missing platform coverage. Do not substitute a rebuilt image for a promoted digest.
-- [ ] Verify the internal listener, Docker health and client requests through a custom host port. Test a known scrape, JavaScript rendering, authenticated search with two keys, and recovery of both anonymous volumes. Reject unsupported custom engine lists before rewriting settings.
-- [ ] Recover `/config` and `/data` with the previous image on separate storage. Confirm persistence after recreation. Document limitations and block unattended updates on unsupported paths.
+- [ ] Reconcile both public registries, including SHA-only shipments, with GitHub release history. Test a fresh install and populated upgrades from each distinct predecessor on Linux AMD64. Identify missing images and recovery-only paths explicitly. Promote only the exact tested artifacts.
+- [ ] Replay both historical [saved layouts](https://github.com/wgross19/aio-fleet/blob/main/docs/saved-templates.md) and the two added v2 Path fields. Check blank, default and custom overrides. Refuse unsupported lists and preserve divergent TOML. Record actual Docker Manager results separately from fixture tests.
+- [ ] Verify the internal listener, renderer isolation, Docker health, AIO diagnostics and requests through a custom host port. Test static and JavaScript scrapes, search with two keys against external SearXNG and rejection of missing and invalid keys. Measure concurrent requests, memory and CPU.
+- [ ] [Restore both anonymous volumes](upgrading.md#restore-and-compare) to explicit mounts. Compare hidden files, owner IDs, modes and content. Interrupt after one copy, reject a nonempty retry and verify recovery to fresh folders. Recreate and check new writes, then roll back with the exact previous image, original credentials and matching independent restore. Block unattended updates on unsupported paths.
 
 ## After approval
 

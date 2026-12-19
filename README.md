@@ -2,16 +2,16 @@
 
 ![fastcrw](assets/fastcrw-banner.png)
 
-[fastCRW](https://github.com/us/crw) as one Unraid container. fastCRW is a Rust-native, Firecrawl-compatible search, scrape, crawl, map, and extract backend.
+[fastCRW](https://github.com/fastcrw/crw) as one Unraid container. fastCRW is a Rust-native, Firecrawl-compatible search, scrape, crawl, map, and extract backend.
 
 `fastcrw-aio` runs one s6-supervised image:
 
 - `crw-server` on port `3000`
-- Bundled LightPanda on internal port `9222`
+- Bundled LightPanda on internal port `9222` with [renderer connection limits](docs/power-user.md#renderer-connections)
 - External SearXNG for Search and Research
-- No bundled LLM. Hermes is the summary and answer layer.
+- No bundled language model. Check provider requirements for your extraction workload.
 
-Point Hermes or any Firecrawl SDK at `http://<lan>:3000`.
+Use `http://<server>:<host-port>` from a trusted network. Client paths depend on your installed version. See [API compatibility](docs/power-user.md#api-compatibility).
 
 **Already installed?** [Check your storage before updating](docs/upgrading.md). Some saved templates have no host mappings for `/config` and `/data`. Recreating the container with empty directories can hide your files.
 
@@ -48,35 +48,26 @@ Recommended SearXNG engines:
 - `semantic scholar`
 - `github`
 
-Optional advanced fields control OpenAlex, Semantic Scholar, the renderer memory limit and API access.
+Advanced fields include OpenAlex, Semantic Scholar and API access settings. Check [provider and memory settings](docs/power-user.md) before relying on a limit or changing search backends.
 
 ## First boot
 
 1. In **Apps**, find **fastcrw-aio** and review the template. Use an AMD64 host.
 2. Check for **Path** entries with targets `/config` and `/data`. For a **new, empty install** add either missing entry in the container editor using **Add another Path, Port, Variable, Label or Device**. Choose **Path**, use read/write mode and give each target a separate, persistent host folder. The table shows suggested locations.
 3. Set `CRW_SEARCH__SEARXNG_URL` to a reachable SearXNG service if you use search or research. Keep the internal port at `3000`. Choose an unused host port.
-4. Apply, then check `http://<server>:<host-port>/health` and a known request from the client. Use the host port in your client.
+4. Open advanced settings and set **API Keys** to restrict API requests. With no keys configured, the API is open to anyone who can reach it. Keep the service on a trusted network and leave LightPanda port `9222` unpublished.
+5. Apply, then check `http://<server>:<host-port>/health` and a known request from the client. Use the host port in your client.
 
 | Container path | Suggested host directory               | Contents                   |
 | -------------- | -------------------------------------- | -------------------------- |
 | `/config`      | `/mnt/user/appdata/fastcrw-aio/config` | Generated runtime settings |
 | `/data`        | `/mnt/user/appdata/fastcrw-aio/data`   | Application files          |
 
-The wrapper regenerates `/config/aio/crw-runtime.toml` on startup. Set options in the template. Give each instance its own writable folders.
+Give each instance its own writable folders. Set options in the template. Older images can overwrite `/config/aio/crw-runtime.toml` on startup. The [source wrapper](rootfs/etc/cont-init.d/01-crw-config.sh) creates a missing file and stops if the existing file differs from the bundled settings. Check your release and [preserve custom settings](docs/power-user.md#custom-settings) before updating.
 
 ### Existing installations
 
-Some older v2 templates listed volumes only in the legacy XML section. An image update can reuse your saved settings without adding the new path fields. Before recreating the container, inspect its actual mounts in the Unraid terminal. Substitute your instance name if you renamed it.
-
-```bash
-docker inspect --format '{{range .Mounts}}{{println .Destination .Type .Source}}{{end}}' fastcrw-aio
-```
-
-- If both destinations use the intended bind mounts, keep your paths. No change is needed.
-- If a destination uses a Docker volume or is absent, preserve the original container and volume. Stop the container before copying. Copy the contents of each affected directory to a **new empty** host directory with permissions preserved. For example, use `docker cp -a fastcrw-aio:/data/. /mnt/user/appdata/fastcrw-aio/data/` for an empty data directory. Repeat for `/config` if needed.
-- Verify the copy and keep a separate backup. In the saved template, add only the missing Path mappings, using the verified directories and read/write access. Apply and verify the mounts again, then check `/health` and your files. Never prune the old volumes during migration.
-
-A new empty host mount can hide existing files. If you cannot locate the original contents, stop before applying changes and ask for help. Remove local paths and credentials from support reports.
+Check the actual `/config` and `/data` mounts **before Update or Apply**. An older saved v2 template can contain only legacy volume entries. If either target uses a Docker volume, preserve the stopped container and both volumes. [Back up, restore and compare both trees](docs/upgrading.md#back-up-both-mounts) before adding the verified read/write host paths. Never point a replacement at empty directories or prune the old volumes. Keep existing verified bind mounts and your original template.
 
 ## Image
 
@@ -92,7 +83,7 @@ Core fields:
 - `CRW_SEARCH__SEARXNG_URL`, external SearXNG URL (e.g. `http://192.168.1.100:8080`)
 - `CRW_RENDERER__MODE`, default `auto`
 
-The current Unraid template maps the host **API Port** to container port `3000`. Change only the host port for a new install. `CRW_MEM_LIMIT` defaults to `2g`.
+The current Unraid template maps the host **API Port** to container port `3000`. Change only the host port for a new install. The saved `CRW_MEM_LIMIT` field defaults to `2g`. Use Docker resource controls to enforce a container memory limit.
 
 Advanced fields are optional and hidden in the Unraid template.
 
@@ -115,7 +106,7 @@ The Factory checks the pinned upstream archive against its SHA-256 during the bu
 Before recreating the container, back up your saved settings privately and verify the storage mappings above. The following rules describe [the source wrapper](rootfs/etc/cont-init.d/01-crw-config.sh). Confirm your target release includes this behavior before relying on it.
 
 - Old search engine fields can be absent, empty or set to the exact original text. The wrapper drops those strings before starting the server so it reads the bundled engine lists. The original `CRW_SEARCH__GITHUB_ENGINES` value was `github`. The original `CRW_SEARCH__RESEARCH_ENGINES` value was `arxiv,crossref,google scholar,semantic scholar`.
-- A custom list stops startup before the wrapper rewrites its runtime configuration. If the bundled lists are acceptable, remove both old engine fields from the saved template and reapply. Otherwise keep the previous image and settings until you can migrate your custom lists. Leave the API keys and SearXNG URL in place.
+- A custom list stops startup before touching the runtime configuration. If the bundled lists are acceptable, test removal of both old fields on a copy before updating the saved template. Otherwise keep the previous image and settings until you can migrate your custom lists. Leave the API keys and SearXNG URL in place.
 - A saved `CRW_SERVER__PORT` override changes the single internal API listener and the Docker health check. Use decimal ports 1–65535 without leading zeros. Port 9222 belongs to LightPanda. With an internal override of `3311`, an existing mapping such as `8080:3311` still serves clients on host port `8080`. Docker health checks cannot detect a mismatched host mapping.
 - The current template always targets `3000`. To use it, remove the old override and keep the same host port, for example `8080:3000`. A blank override also selects `3000`. The bundled `aio doctor` uses the configured internal API port. Verify `/health` and an authenticated request through the actual host port.
 
@@ -125,7 +116,7 @@ The fastcrw-aio wrapper is MIT.
 
 The upstream fastCRW engine and MCP server are AGPL-3.0. The repository keeps the upstream source reference and pinned version.
 
-See the [upstream project](https://github.com/us/crw) for its licensing terms.
+See the [upstream project](https://github.com/fastcrw/crw) for its licensing terms.
 
 ## Local diagnostics
 
