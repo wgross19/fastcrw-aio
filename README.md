@@ -134,3 +134,11 @@ docker exec fastcrw-aio aio diagnostics export > fastcrw-aio-diagnostics.json
 The configuration check inspects settings and mount presence. Doctor also checks local listeners. A notice is advisory. An error returns a nonzero status. Use `aio doctor --json` for scripts. A listening port does not prove an end-to-end application request, and Docker volumes can be anonymous. Verify host mappings before recreating a container.
 
 The export includes only fixed check names, outcomes and advice. It omits log contents, credentials, host paths and user files. Review the local JSON before sharing it. The command uploads nothing.
+
+<!-- fleet:upgrade -->
+
+## Updating to v0.59.0-aio.1
+
+Read the [cumulative upgrade notes](CHANGELOG.md) before updating. Save your Unraid template and back up persistent data. For rollback, restore the matching image and data together.
+
+<!-- /fleet:upgrade -->

@@ -2,6 +2,69 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.59.0-aio.1 - 2026-12-19
+
+### fastcrw-aio upgrade from v0.39.1-aio.1
+
+Updates the bundled application to v0.59.0. This includes 46 upstream releases.
+
+### Before updating
+
+- **Pause automatic updates.** Before replacing the container, follow the [FastCRW upgrade guide](https://github.com/wgross19/fastcrw-aio/blob/main/docs/upgrading.md). Save your Unraid template, stop the container and back up /config and /data. Restore any anonymous volumes to new host folders and verify the files and both path mappings.
+- Saved custom engine lists can prevent startup. Keep your current image, ports and credentials. Test your settings on a copy before switching.
+- If recovery is needed, restore the matching data and image together. An older image cannot reverse a database migration.
+
+### Upstream changes
+
+- [v0.40.0](https://github.com/fastcrw/crw/releases/tag/v0.40.0)
+- [v0.41.0](https://github.com/fastcrw/crw/releases/tag/v0.41.0) Keep your saved template and compare configuration options.
+- [v0.42.0](https://github.com/fastcrw/crw/releases/tag/v0.42.0)
+- [v0.42.1](https://github.com/fastcrw/crw/releases/tag/v0.42.1)
+- [v0.43.0](https://github.com/fastcrw/crw/releases/tag/v0.43.0)
+- [v0.43.1](https://github.com/fastcrw/crw/releases/tag/v0.43.1)
+- [v0.43.2](https://github.com/fastcrw/crw/releases/tag/v0.43.2)
+- [v0.44.0](https://github.com/fastcrw/crw/releases/tag/v0.44.0)
+- [v0.44.1](https://github.com/fastcrw/crw/releases/tag/v0.44.1)
+- [v0.44.2](https://github.com/fastcrw/crw/releases/tag/v0.44.2)
+- [v0.44.3](https://github.com/fastcrw/crw/releases/tag/v0.44.3)
+- [v0.45.0](https://github.com/fastcrw/crw/releases/tag/v0.45.0)
+- [v0.45.1](https://github.com/fastcrw/crw/releases/tag/v0.45.1)
+- [v0.46.0](https://github.com/fastcrw/crw/releases/tag/v0.46.0)
+- [v0.46.1](https://github.com/fastcrw/crw/releases/tag/v0.46.1)
+- [v0.46.2](https://github.com/fastcrw/crw/releases/tag/v0.46.2)
+- [v0.46.3](https://github.com/fastcrw/crw/releases/tag/v0.46.3)
+- [v0.47.0](https://github.com/fastcrw/crw/releases/tag/v0.47.0)
+- [v0.47.1](https://github.com/fastcrw/crw/releases/tag/v0.47.1)
+- [v0.48.0](https://github.com/fastcrw/crw/releases/tag/v0.48.0)
+- [v0.49.0](https://github.com/fastcrw/crw/releases/tag/v0.49.0)
+- [v0.49.1](https://github.com/fastcrw/crw/releases/tag/v0.49.1)
+- [v0.49.2](https://github.com/fastcrw/crw/releases/tag/v0.49.2)
+- [v0.49.3](https://github.com/fastcrw/crw/releases/tag/v0.49.3)
+- [v0.49.4](https://github.com/fastcrw/crw/releases/tag/v0.49.4)
+- [v0.49.5](https://github.com/fastcrw/crw/releases/tag/v0.49.5) Verify port mappings and client URLs.
+- [v0.50.0](https://github.com/fastcrw/crw/releases/tag/v0.50.0)
+- [v0.50.1](https://github.com/fastcrw/crw/releases/tag/v0.50.1)
+- [v0.51.0](https://github.com/fastcrw/crw/releases/tag/v0.51.0)
+- [v0.52.0](https://github.com/fastcrw/crw/releases/tag/v0.52.0)
+- [v0.53.0](https://github.com/fastcrw/crw/releases/tag/v0.53.0)
+- [v0.53.1](https://github.com/fastcrw/crw/releases/tag/v0.53.1)
+- [v0.54.0](https://github.com/fastcrw/crw/releases/tag/v0.54.0)
+- [v0.54.1](https://github.com/fastcrw/crw/releases/tag/v0.54.1)
+- [v0.55.0](https://github.com/fastcrw/crw/releases/tag/v0.55.0) Keep your saved template and compare configuration options. Check container settings and persistent storage.
+- [v0.55.1](https://github.com/fastcrw/crw/releases/tag/v0.55.1)
+- [v0.55.2](https://github.com/fastcrw/crw/releases/tag/v0.55.2)
+- [v0.55.3](https://github.com/fastcrw/crw/releases/tag/v0.55.3)
+- [v0.55.4](https://github.com/fastcrw/crw/releases/tag/v0.55.4)
+- [v0.56.0](https://github.com/fastcrw/crw/releases/tag/v0.56.0)
+- [v0.56.1](https://github.com/fastcrw/crw/releases/tag/v0.56.1)
+- [v0.56.2](https://github.com/fastcrw/crw/releases/tag/v0.56.2)
+- [v0.56.3](https://github.com/fastcrw/crw/releases/tag/v0.56.3)
+- [v0.57.0](https://github.com/fastcrw/crw/releases/tag/v0.57.0)
+- [v0.58.0](https://github.com/fastcrw/crw/releases/tag/v0.58.0)
+- [v0.59.0](https://github.com/fastcrw/crw/releases/tag/v0.59.0)
+
+[Selected source](https://github.com/fastcrw/crw/commit/af3ef0688750f68fd6446fd752899935484f33de)
+
 ## v0.39.1-aio.1 - 2026-11-04
 
 ### Maintenance
