@@ -20,3 +20,7 @@ Record evidence against the exact source revision, image digests and template re
 
 - [ ] Verify Docker Hub and GHCR manifests, platform digests and the release record. Confirm the user-visible pull works.
 - [ ] Review the catalog PR for `fastcrw-aio.xml` and `icons/fastcrw-aio.png`. Check the primary Community Applications feed against the merged files. Confirm a new install and a saved-template update independently.
+
+## Qualification scope
+
+Test both persisted paths and anonymous-volume recovery, TOML precedence, custom ports, rendering, key isolation and search. Keep database and vector migration cases out of this profile unless the product adds those dependencies. Follow the [Fleet procedure](https://github.com/wgross19/aio-fleet/blob/main/docs/production.md) in force. Unknown changes require full coverage. Recheck delivery after catalog lag without rebuilding the image.
