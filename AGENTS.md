@@ -17,3 +17,11 @@ Use signed commits, Conventional Commit titles and pull requests against protect
 Verify the internal listener, Docker health and client requests through a custom host port. Test a known scrape, JavaScript rendering, authenticated search with two keys, rejection without a valid key and recovery of both anonymous volumes. Reject unsupported custom engine lists before changing settings.
 
 Keep formal changelogs release-driven. Let Fleet generate the date-first XML `<Changes>` block. Check `Project`, `Support`, `TemplateURL`, `ReadMe`, `Icon`, `Overview` and `Category` against the released package. Sync the catalog only after the [release requirements](docs/releases.md) are met.
+
+## Code Review Rules
+
+Report concrete regressions introduced by the diff. Point to the changed line, describe the affected scenario and explain the impact. Distinguish repository evidence from live Unraid testing.
+
+- Flag upgrades or restores that collapse `/config` and `/data`, miss hidden files or lose ownership after an interrupted copy. Preserve divergent TOML until the operator explicitly chooses a configuration.
+- Check saved host ports, authentication keys and SearXNG settings through recreation. Flag paths that bypass authentication, expose LightPanda or silently reset custom search settings.
+- Trace `CRW_VERSION` and `CRW_TARBALL_SHA256` to the extracted source. Flag paths that accept different bytes on retry or proceed after verification failure.
